@@ -80,7 +80,7 @@
   #lcGate .go:disabled{opacity:.6}#lcGate .msg{color:#b3261e;font-weight:700;min-height:1.2em;margin-top:8px}#lcGate .small{font-size:13px;opacity:.8;margin-top:10px}`;
   const DEVICE=`<div class="note"><span class="nh">Before you play</span>Works best on a laptop or Chromebook in Chrome or Edge, with the sound turned up. iPads and phones work, but the voices are not as clear. A game controller is optional.<br><br><b>Privacy:</b> we only keep your email (to sign in) and, for each player, a made-up nickname, grade and game progress. No real names, no ads, and no free-text chat. Please don't use your child's real name.<br><br>The Parent zone PIN starts as <b>1234</b>. Change it in the game's Parent zone ⚙️ so kids can't change settings.</div>`;
   function gateHtml(mode,msg){const up=mode==='signup';
-    return`<div class="gcard" role="dialog" aria-label="Family sign in"><h1>BLOCKADEMY<small>BETA</small></h1><div>A learning game for kindergarten through 3rd grade, plus high school Algebra I and Geometry.</div>
+    return`<div class="gcard" role="dialog" aria-label="Family sign in"><h1>BLOCKADEMY<small>BETA</small></h1><div>A learning game for kindergarten through 3rd grade, plus high school Algebra I and Geometry.</div><div style="margin-top:6px;font-size:.9em">Made by a teacher. Free, no ads.</div>
       <div class="tabs"><button class="${up?'on':''}" onclick="LC_gate('signup')">New family</button><button class="${up?'':'on'}" onclick="LC_gate('signin')">Sign in</button></div>
       <form onsubmit="event.preventDefault();LC_submit('${mode}')">
       
