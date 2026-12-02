@@ -6377,18 +6377,26 @@ function bagFullMsg(id,lost){wmsg(`🎒 Bag full! ${lost} ${esc(ALL[id].name)} f
 function slotBtn(s,click,label){return s?`<button class="mcslot" style="--rc:${rarCol(s.id)}" onclick="${click}" aria-label="${esc(label||ALL[s.id].name+', '+s.n)}">${mi(s.id)}<b>${s.n>1?s.n:''}</b></button>`:`<button class="mcslot empty" disabled aria-hidden="true"></button>`}
 function lockedSlot(){return`<button class="mcslot locked" disabled aria-hidden="true">🔒</button>`}
 function keepFocus(fn){const els=navables();const idx=els.indexOf(document.activeElement);fn();if(idx>=0){const n=navables();const el=n[Math.min(idx,n.length-1)];if(el)setFocus(el,true)}}
-function openInv(){
-  if(R.screen!=='world'||(R.overlay&&R.overlay!=='inv'))return;hush();
+let TRASH=false;
+function openInv(keepTrash){
+  if(R.screen!=='world'||(R.overlay&&R.overlay!=='inv'))return;hush();if(keepTrash!==true)TRASH=false;
   const st=bagStacks();const cell=i=>i>=S.slots?lockedSlot():slotBtn(st[i],`invPick(${i})`);
   const back=[],hot=[];for(let i=9;i<BAG_MAX;i++)back.push(cell(i));for(let i=0;i<9;i++)hot.push(cell(i));
   openOverlay('inv',`<div class="card wide mcpanel"><h2>🎒 Inventory</h2>
     <div class="mcrow"><span class="chip">⭐ ${S.stars} in bag</span><span class="chip">🏦 ⭐ ${S.bankStars||0} in bank</span><span class="chip">${toolIcon('pick',S.tools.pick,'sm')} ${toolIcon('sword',S.tools.sword,'sm')}</span><span class="chip">🎒 ${slotsUsed(S.inv)}/${S.slots} slots</span></div>
     <p class="mclabel">Backpack</p><div class="mcgrid">${back.join('')}</div>
     <p class="mclabel">Hotbar (in your hand)</p><div class="mcgrid hot">${hot.join('')}</div>
-    <p class="hint">Pick something to move it to the first hotbar slot and hold it. ${S.slots<BAG_MAX?'Win the Backpack Challenge to unlock a 🔒 slot!':'Your backpack is as big as it gets!'}</p>
+    <p class="hint">${TRASH?'🗑️ Trash mode: pick the thing you want to throw away.':'Pick something to move it to the first hotbar slot and hold it.'} ${S.slots<BAG_MAX?'Win the Backpack Challenge to unlock a 🔒 slot!':'Your backpack is as big as it gets!'}</p>
+    <div class="row"><button class="btn ${TRASH?'gold primary':''}" onclick="trashToggle()" aria-label="${TRASH?'Trash mode is on. Pick an item to throw away. Tap again to turn it off.':'Trash. Throw an item away to make room.'}">🗑️ ${TRASH?'Trash mode ON (tap to stop)':'Trash an item'}</button></div>
     <div class="row">${S.slots<BAG_MAX?`<button class="btn gold primary" onclick="startBagChallenge()" aria-label="Backpack Challenge. Answer 5 questions right to get one more slot.">🎒 Backpack Challenge: 5 questions</button>`:''}<button id="backBtn" class="btn" onclick="closeOverlay()" aria-label="Back to playing">${fb('B')}▶ Back</button></div></div>`);
 }
-function invPick(i){const s=bagStacks()[i];if(!s)return;S.invOrder=[s.id,...S.invOrder.filter(x=>x!==s.id)];S.hot=s.id;S.hand='item';sfx('pop');renderWbar();saveSoon();say(ALL[s.id].name,{noRemember:true});keepFocus(()=>{closeOverlay();openInv()})}
+function trashToggle(){TRASH=!TRASH;sfx('nav');keepFocus(()=>{closeOverlay();openInv(true)})}
+function trashAsk(i){const s=bagStacks()[i];if(!s)return;const nm=esc(ALL[s.id].name);
+  openOverlay('inv',`<div class="card"><div class="big-ico">🗑️</div><h2>Throw it away?</h2><p class="disp" style="font-size:22px">${mi(s.id,'big')} ${nm}${s.n>1?' × '+s.n:''}</p><p class="hint">You cannot get it back. Put it in the bank if you want to keep it.</p>
+    <div class="row">${s.n>1?`<button class="btn" onclick="trashDo('${s.id}',1)" aria-label="Throw away just one ${nm}">Throw away 1</button>`:''}<button class="btn gold primary" onclick="trashDo('${s.id}',${s.n})" aria-label="Throw away ${s.n>1?'all '+s.n+' ':'the '}${nm}">🗑️ Throw away${s.n>1?' all '+s.n:''}</button><button class="btn" onclick="TRASH=false;openInv()" aria-label="No, keep it">No, keep it</button></div></div>`);
+  say('Throw away '+ALL[s.id].name+'? You cannot get it back.',{noRemember:true})}
+function trashDo(id,n){const have=S.inv[id]||0;if(!(have>0))return;const k=Math.min(n,have);S.inv[id]=have-k;invOrderNorm();TRASH=false;sfx('soft');save();renderWbar();updateHud();say('Thrown away. You have more room now!',{noRemember:true});closeOverlay();openInv()}
+function invPick(i){if(TRASH){trashAsk(i);return}const s=bagStacks()[i];if(!s)return;S.invOrder=[s.id,...S.invOrder.filter(x=>x!==s.id)];S.hot=s.id;S.hand='item';sfx('pop');renderWbar();saveSoon();say(ALL[s.id].name,{noRemember:true});keepFocus(()=>{closeOverlay();openInv()})}
 function startBagChallenge(){if(S.slots>=BAG_MAX)return;closeOverlay();say('Backpack Challenge! Answer five questions. Get all five right to unlock one more backpack slot!').then(()=>bagChallenge(0))}
 function bagChallenge(i){
   if(i>=5){S.slots=Math.min(BAG_MAX,S.slots+1);save();renderWbar();
