@@ -82,19 +82,42 @@ document.addEventListener('DOMContentLoaded',function(){var b=document.createEle
   #lcGate .note{background:#eef6ff;border:2px solid #3a6fe0;border-radius:6px;padding:10px 12px;font-size:15px;margin:12px 0}#lcGate .note .nh{display:block;font-weight:700;margin-bottom:4px}
   #lcGate .consent{display:flex;gap:8px;align-items:flex-start;font-weight:400;font-size:15px}#lcGate .consent input{margin-top:4px;transform:scale(1.3)}
   #lcGate .go{width:100%;margin-top:12px;padding:14px;font:inherit;font-size:20px;font-weight:700;background:#5fbf3c;color:#fff;border:3px solid #1f2433;border-radius:8px;cursor:pointer}
-  #lcGate .go:disabled{opacity:.6}#lcGate .msg{color:#b3261e;font-weight:700;min-height:1.2em;margin-top:8px}#lcGate .small{font-size:13px;opacity:.8;margin-top:10px}`;
+  #lcGate .go:disabled{opacity:.6}#lcGate .msg{color:#b3261e;font-weight:700;min-height:1.2em;margin-top:8px}#lcGate .small{font-size:13px;opacity:.8;margin-top:10px}
+  #lcGate select{width:100%;box-sizing:border-box;font:inherit;font-size:17px;padding:10px;border:2px solid #1f2433;border-radius:6px;background:#fff}#lcGate .linkbtn{background:none;border:0;padding:0;font:inherit;color:#3a6fe0;text-decoration:underline;cursor:pointer}`;
+  const RQ=["What was the name of your first pet?","What street did you grow up on?","What was your first teacher's last name?","What is your favorite food from childhood?","What city were you born in?"];
+  window.LC_RQ=RQ;
+  const rqOptions=()=>RQ.map(q=>`<option>${q}</option>`).join('');
+  const FG={email:'',q:''};
+  function forgotHtml(msg){const two=!!FG.q;
+    return`<div class="gcard" role="dialog" aria-label="Reset password"><h1>BLOCKADEMY<small>BETA</small></h1><div style="margin-top:6px"><b>Reset your password</b></div>
+      <form onsubmit="event.preventDefault();${two?'LC_forgot2()':'LC_forgot1()'}">
+      ${two?`<div class="note"><span class="nh">Your recovery question</span>${FG.q}</div><label for="fgA">Your answer</label><input type="text" id="fgA" maxlength="100" autocomplete="off" required><label for="fgP">New password (6 or more characters)</label><input type="password" id="fgP" maxlength="100" minlength="6" autocomplete="new-password" required>`
+      :`<label for="fgE">Email you signed up with</label><input type="email" id="fgE" maxlength="120" autocomplete="email" value="${FG.email}" required>`}
+      <button class="go" type="submit" id="gGo">${two?'Change my password ▶':'Next ▶'}</button><div class="msg" id="gMsg">${msg||''}</div>
+      <div class="small"><button type="button" class="linkbtn" onclick="LC_gate('signin')">Back to sign in</button></div></form></div>`}
+  const fgSay=t=>{const m=document.getElementById('gMsg');if(m)m.textContent=t},fgBtn=on=>{const b=document.getElementById('gGo');if(b)b.disabled=on};
+  window.LC_forgot=()=>{FG.email='';FG.q='';showGate('forgot')};
+  window.LC_forgot1=async function(){const em=document.getElementById('fgE').value.trim();fgBtn(true);fgSay('');
+    try{const r=await rpc('lc_recovery_question',{p_email:em});FG.email=em;FG.q=r.question;showGate('forgot')}
+    catch(e){fgBtn(false);fgSay(e&&e.code==='no_recovery'?'We could not find a recovery question for that email. If you never set one, ask the person who sent you the game link to reset your password.':e&&e.code==='unavailable'?'Cannot reach the game server. Check the internet and try again.':'Something went wrong. Please try again.')}};
+  window.LC_forgot2=async function(){const a=document.getElementById('fgA').value,p=document.getElementById('fgP').value;fgBtn(true);fgSay('');
+    try{await rpc('lc_recover',{p_email:FG.email,p_answer:a,p_new:p});FG.email='';FG.q='';showGate('signin','Password changed. Sign in with your new password.')}
+    catch(e){fgBtn(false);const c=e&&e.code;fgSay({bad_recovery:'That answer does not match.',recovery_locked:'Too many wrong answers. Please wait one hour and try again.',weak_password:'The password needs 6 or more characters.',unavailable:'Cannot reach the game server. Check the internet and try again.'}[c]||'Something went wrong. Please try again.')}};
+  window.LC_setRecovery=async function(){const q=document.getElementById('fRq'),a=document.getElementById('fRa'),m=document.getElementById('fMsg');if(!q||!a)return;
+    try{await rpc('lc_set_recovery',{p_token:AUTH.token,p_q:q.value,p_a:a.value});a.value='';if(m)m.textContent='Saved. You can now reset your password from the sign-in screen.'}
+    catch(e){if(m)m.textContent=e&&e.code==='weak_answer'?'The answer needs at least 3 characters.':'Could not save. Please try again.'}};
   const DEVICE=`<div class="note"><span class="nh">Before you play</span>Works best on a laptop or Chromebook in Chrome or Edge, with the sound turned up. iPads and phones work, but the voices are not as clear. A game controller is optional.<br><br><b>Privacy:</b> we only keep your email (to sign in) and, for each player, a made-up nickname, grade and game progress. No real names, no ads, and no free-text chat. Please don't use your child's real name.<br><br>The Parent zone PIN starts as <b>1234</b>. Change it in the game's Parent zone ⚙️ so kids can't change settings.</div>`;
-  function gateHtml(mode,msg){const up=mode==='signup';
+  function gateHtml(mode,msg){if(mode==='forgot')return forgotHtml(msg);const up=mode==='signup';
     return`<div class="gcard" role="dialog" aria-label="Family sign in"><h1>BLOCKADEMY<small>BETA</small></h1><div>A learning game for kindergarten through 3rd grade, plus high school Algebra I and Geometry.</div><div style="margin-top:6px;font-size:.9em">Made by a teacher. Free, no ads.</div>
       <div class="tabs"><button class="${up?'on':''}" onclick="LC_gate('signup')">New family</button><button class="${up?'':'on'}" onclick="LC_gate('signin')">Sign in</button></div>
       <form onsubmit="event.preventDefault();LC_submit('${mode}')">
       
       <label for="gEmail">Email</label><input type="email" id="gEmail" maxlength="120" autocomplete="email" required>
       <label for="gPw">${up?'Make a password (6 or more characters)':'Password'}</label><input type="password" id="gPw" maxlength="100" minlength="6" autocomplete="${up?'new-password':'current-password'}" required>
-      ${up?`${DEVICE}<label class="consent"><input type="checkbox" id="gOk" required><span>I am this child's parent or guardian. I agree that Blockademy saves a made-up nickname, grade, and game progress for my child (no real names), and that the game's builder can see that progress and email me progress reports and replies to problems I report.</span></label>
+      ${up?`<label for="gRq">Recovery question (used to reset your password if you forget it)</label><select id="gRq">${rqOptions()}</select><label for="gRa">Your answer (3 or more characters)</label><input type="text" id="gRa" maxlength="80" autocomplete="off" required>${DEVICE}<label class="consent"><input type="checkbox" id="gOk" required><span>I am this child's parent or guardian. I agree that Blockademy saves a made-up nickname, grade, and game progress for my child (no real names), and that the game's builder can see that progress and email me progress reports and replies to problems I report.</span></label>
       <div class="small">Use your child's first name or a nickname only. The game shows first names to classmates who are playing at the same time.</div>`:''}
       <button class="go" type="submit" id="gGo">${up?'Create account and play ▶':'Sign in and play ▶'}</button><div class="msg" id="gMsg">${msg||''}</div>
-      ${up?'':`<div class="small">Forgot your password? Email the person who sent you the game link. They can reset it for you.</div>`}</form></div>`}
+      ${up?'':`<div class="small"><button type="button" class="linkbtn" onclick="LC_forgot()">Forgot your password?</button></div>`}</form></div>`}
   function showGate(mode,msg){let g=document.getElementById('lcGate');if(!g){g=document.createElement('div');g.id='lcGate';document.body.appendChild(g);const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st)}
     g.innerHTML=gateHtml(mode||'signup',msg);g.hidden=false}
   window.LC_gate=m=>showGate(m);
@@ -104,7 +127,9 @@ document.addEventListener('DOMContentLoaded',function(){var b=document.createEle
       if(mode==='signup'){const ok=document.getElementById('gOk');if(!ok||!ok.checked){say('Please check the box to agree.');btn.disabled=false;return}
         r=await rpc('lc_signup',{p_parent:'Family',p_email:v('gEmail'),p_pw:document.getElementById('gPw').value,p_consent:true})}
       else r=await rpc('lc_login',{p_email:v('gEmail'),p_pw:document.getElementById('gPw').value});
-      AUTH.token=r.token;ls.set('lc.token',r.token);if(!setFam(r))return;
+      AUTH.token=r.token;ls.set('lc.token',r.token);
+      if(mode==='signup'){try{await rpc('lc_set_recovery',{p_token:r.token,p_q:document.getElementById('gRq').value,p_a:v('gRa')})}catch(e){/* account is made; they can set the question later in the Parent zone */}}
+      if(!setFam(r))return;
       document.getElementById('lcGate').hidden=true;AUTH.resolve();
       if(typeof showTitle==='function')setTimeout(()=>{try{if(R.screen==='title'||!R.screen)showTitle()}catch(e){}},50);
     }catch(e){const c=e&&e.code;say({bad_login:'That email and password do not match.',locked:'Too many tries. Please wait 15 minutes.',email_taken:'That email already has an account. Tap Sign in.',weak_password:'The password needs 6 or more characters.',name_required:'Please enter your name.',busy:'Lots of sign-ups right now. Please try again in a few minutes.',unavailable:'Cannot reach the game server. Check the internet and try again.'}[c]||'Something went wrong. Please try again.');btn.disabled=false}};
@@ -6280,7 +6305,9 @@ function pushSummary(force){if(!CLOUD.ok)return;const now=Date.now();if(!force&&
   try{cloudDoc('summary-'+CUR).set(buildSummary()).catch(e=>console.warn('Summary save failed',e))}catch(e){console.warn('Summary failed',e)}}
 function familyBox(){if(!HOSTED)return`<h2>Move to the Blockademy website</h2><p>This game now lives at <b>pix7733.github.io/blockademy</b>, with cloud saves on any device. Save a progress file here, then on the website sign in and tap 📥 Bring in progress on the player screen. Every player on this device comes along.</p><div class="row"><button class="pbtn ok" onclick="exportTransfer()">📦 Move to the Blockademy website</button></div><p class="hint" id="xferMsg"></p>`;if(!window.LC_family)return'';const f=window.LC_family();if(!f)return'';
   return`<h2>Family account</h2><p>Signed in as <b>${esc(f.parent)}</b> (${esc(f.email)}). Progress for every player in this family is saved to the cloud, so you can sign in on another device and keep going.</p>
-  <div class="row"><button class="pbtn" onclick="LC_signOut()">Sign out on this device</button><button class="pbtn" onclick="openReport(showParent)">🐞 Report a problem</button></div>`}
+  <div class="row"><button class="pbtn" onclick="LC_signOut()">Sign out on this device</button><button class="pbtn" onclick="openReport(showParent)">🐞 Report a problem</button></div>
+  <h2 style="margin-top:14px">Password recovery question</h2><p>Set or change the question used to reset your password if you forget it.</p>
+  <div class="row"><select id="fRq" style="font:inherit;padding:8px;max-width:100%">${(window.LC_RQ||[]).map(q=>`<option>${esc(q)}</option>`).join('')}</select><input type="text" id="fRa" maxlength="80" placeholder="Your answer" autocomplete="off" style="font:inherit;padding:8px"><button class="pbtn" onclick="LC_setRecovery()">Save</button></div><p class="hint" id="fMsg"></p>`}
 
 
 function nextWorldType(){W.deck=W.deck||{};let d=W.deck[CUR];if(!d||!d.length)d=W.deck[CUR]=shuffle((isK()?WDECK_K:gc().deck).slice());return d.pop()}
