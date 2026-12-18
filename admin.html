@@ -38,6 +38,11 @@ pre{white-space:pre-wrap;background:var(--chip);padding:8px;border-radius:6px;fo
 </style></head><body>
 <div id="app"></div>
 <script src="vendor/supabase.js"></script>
+<script>/* On Vercel: send game-server requests through this site's /sb path, because school filters may block supabase.co. Live features (friends online) still connect directly. */
+(function(){if(!/\.vercel\.app$/.test(location.hostname)||!window.supabase||window.supabase.__sbProxy)return;var S='https://ekiqbyilsqiuuvwvtyph.supabase.co',P=location.origin+'/sb',nf=window.fetch.bind(window);
+function f(i,o){var u=typeof i==='string'?i:(i instanceof URL?i.href:i&&i.url);if(u&&u.indexOf(S)===0){u=P+u.slice(S.length);return nf((typeof i==='string'||i instanceof URL)?u:new Request(u,i),o)}return nf(i,o)}
+var cc=window.supabase.createClient;window.supabase.createClient=function(a,b,c){c=c||{};c.global=Object.assign({},c.global,{fetch:f});return cc.call(this,a,b,c)};window.supabase.__sbProxy=1})();</script>
+
 <script src="config.js"></script>
 <script>
 const C=window.LC_HOSTED||{};const sb=window.supabase?window.supabase.createClient(C.url,C.key,{auth:{persistSession:false}}):null;

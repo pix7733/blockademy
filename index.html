@@ -8,6 +8,11 @@ document.addEventListener('DOMContentLoaded',function(){var b=document.createEle
 </script>
 <script>window.LC_HOSTED={"url": "https://ekiqbyilsqiuuvwvtyph.supabase.co", "key": "sb_publishable_AHutnJKc0WTioaTSfe6ExQ_mWJFMorQ", "version": "1.0 beta"};</script>
 <script src="vendor/supabase.js"></script>
+<script>/* On Vercel: send game-server requests through this site's /sb path, because school filters may block supabase.co. Live features (friends online) still connect directly. */
+(function(){if(!/\.vercel\.app$/.test(location.hostname)||!window.supabase||window.supabase.__sbProxy)return;var S='https://ekiqbyilsqiuuvwvtyph.supabase.co',P=location.origin+'/sb',nf=window.fetch.bind(window);
+function f(i,o){var u=typeof i==='string'?i:(i instanceof URL?i.href:i&&i.url);if(u&&u.indexOf(S)===0){u=P+u.slice(S.length);return nf((typeof i==='string'||i instanceof URL)?u:new Request(u,i),o)}return nf(i,o)}
+var cc=window.supabase.createClient;window.supabase.createClient=function(a,b,c){c=c||{};c.global=Object.assign({},c.global,{fetch:f});return cc.call(this,a,b,c)};window.supabase.__sbProxy=1})();</script>
+
 <script>/* Letter Craft hosted mode: family accounts + cloud saves + playing together, backed by Supabase.
    Provides the same window.claude.use() surface the game uses inside Claude, so the game code is shared. */
 (function(){
